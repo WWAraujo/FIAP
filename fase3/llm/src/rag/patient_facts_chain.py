@@ -4,13 +4,16 @@ import json
 from langchain_core.runnables import RunnableLambda
 from document_chain import no_duplicate_keys
 from document_chain_v3 import OUTPUT_TOKENS
+from draft_response import DRAFT_TOKENS, draft_prompt, validate_draft
 
 
 class PatientFactsChain:
     def __init__(self, backend, evidence):
         self.backend = backend
         self.evidence = evidence
-        self.chain = RunnableLambda(self.prepare) | RunnableLambda(self.generate) | RunnableLambda(self.validate)
+        self.chain = (RunnableLambda(self.prepare) | RunnableLambda(self.generate) |
+                      RunnableLambda(self.validate) | RunnableLambda(self.draft) |
+                      RunnableLambda(self.check_draft))
 
     def prepare(self, question):
         gap = {'status':'pendente', 'dados':{}, 'pendencias':[self.evidence['pending']],
@@ -55,6 +58,34 @@ class PatientFactsChain:
                 'pendencias':[], 'fonte':state['sources'][0]['id'], 'validacao_humana':True}
         else:
             state['answer'] = choice
+        return state
+
+    def draft(self, state):
+        answer = state.get('answer')
+        if not answer:
+            return state
+        trechos = [s.get('quoted_text', '') for s in state.get('sources', [])]
+        prompt = draft_prompt(state['question'], trechos, answer.get('pendencias'))
+        try:
+            state['draft_generation'] = self.backend.generate(prompt, max_new_tokens=DRAFT_TOKENS)
+        except (RuntimeError, ValueError) as error:
+            state['draft_check'] = {'accepted': False, 'reason': f'generation_error: {error}'}
+        return state
+
+    def check_draft(self, state):
+        answer = state.get('answer')
+        generation = state.get('draft_generation')
+        if not answer or not generation:
+            return state
+        if generation.get('output_limit_reached'):
+            state['draft_check'] = {'accepted': False, 'reason': 'output_limit_reached'}
+            return state
+        draft = validate_draft(generation['response'])
+        if draft is None:
+            state['draft_check'] = {'accepted': False, 'reason': 'invalid_draft'}
+            return state
+        answer.setdefault('dados', {})['redacao'] = draft
+        state['draft_check'] = {'accepted': True, 'chars': len(draft)}
         return state
 
     def invoke(self, question):

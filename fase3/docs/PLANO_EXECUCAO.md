@@ -1,6 +1,6 @@
 # Plano de execução — Fase 3
 
-Atualizado em 16/10/2026. Entradas datadas conservam o histórico da versão e dos caminhos da época. Estado vigente: APP-02/SAFE-01 concluídas; parte técnica/documental de ENT-01 concluída, vídeo ainda pendente. Este documento controla o trabalho da Fase 3. Uma tarefa só muda para concluída após satisfazer seus critérios de aceite e registrar evidência abaixo. Não marque uma implementação parcial como concluída.
+Atualizado em 02/12/2026. Entradas datadas conservam o histórico da versão e dos caminhos da época. Estado vigente: APP-02/SAFE-01 concluídas; parte técnica/documental de ENT-01 concluída, vídeo ainda pendente. Este documento controla o trabalho da Fase 3. Uma tarefa só muda para concluída após satisfazer seus critérios de aceite e registrar evidência abaixo. Não marque uma implementação parcial como concluída.
 
 ## Fluxo de dependências
 
@@ -1018,3 +1018,26 @@ Registro FT-09: probe BF16 `20261001T001444Z_qwen3.5_9b_qlora_rocm` concluído/c
 **FT-14 concluído e compartilhamento (05/11/2026):** a execução reiniciada concluiu com código zero; o adapter candidato é `training/20261020T102347Z_qwen3.5_9b_qlora_rocm/adapter`. Uma época sobre 34.833 exemplos de treino registrou `train_loss=1,3542` e `eval_loss=1,2432`. A comparação técnica de 46 casos teve respostas não vazias em ambos os modelos; FT-14 manteve 44 objetos JSON/44 contratos de validação humana, dois cortes por teto e 13 correspondências exatas, contra 14 do FT-11. O candidato continua sem promoção automática e requer revisão semântica independente. Para o grupo, foi gerado localmente `llm/artifacts/shares/FT14_MedPT_20261020.tar.zst` com adapter, prompt, manifestos, checksum e instruções; a base pública Qwen não foi incluída. Procedimento em `docs/COMPARTILHAR_FT14.md`.
 
 **Exportação multiplataforma FT-14 (05/11/2026):** adapter e base foram mesclados em BF16 e quantizados para `llm/artifacts/shares/FT14_MedPT_20261020-Q4_K_M.gguf` (5.357,88 MiB, SHA-256 `20cd84270aadba96a4b0b1a758a97cf21637b98600e0f28fdf0c03bcc06460d0`). llama.cpp b12138 carregou o GGUF em CPU/Linux e gerou `OK` com raciocínio desativado. Ollama 0.34.3 importou mas não carregou a camada MTP; não foi liberado como método de execução. Guia em `docs/COMPARTILHAR_FT14.md`; quantização não promove o candidato nem comprova equivalência semântica ao adapter original.
+
+### POS-AVALIACAO-01 — Ajustes após retorno do professor (02/12/2026)
+
+**Status:** CONCLUÍDO (publicação HF pendente de token do usuário)
+
+**Solicitação:** professor sugeriu (1) modelo redigir a resposta ao médico dentro da cadeia LangChain com verificação de fontes por cima, (2) levar a ponte do FT-14 para essa mesma cadeia, (3) manter resultados brutos das avaliações e o roteiro no repositório, ou publicar o adaptador.
+
+**Decisões do usuário:** sem retreino do FT-11 (pesos perdidos na formatação; evidências recuperáveis do Git); FT-14 GGUF vira o backend da cadeia unificada; publicação do GGUF no Hugging Face; redação em todas as respostas das cadeias; restauração do conjunto selecionado de experimentos.
+
+**Executado:**
+- Restaurados do histórico Git (`d6e1349^`) os 7 experimentos selecionados em `versioning_policy.json` (contextual_v1, factual_v2, rag03, rag05, rag07_validation, rag09_validation, rag09_test), os 19 `review.md` históricos e `delivery_live/summary.json`; `ROTEIRO_VIDEO.md` recuperado de `df1d982^`. 647 arquivos adicionados ao stage; `.gitignore` já cobria todos os padrões — nenhuma alteração necessária.
+- `fase3/llm/.venv` recriado; requirements completo instalado (torch ROCm/gfx1200, transformers 5.17.0 etc.).
+- Novo `llm/src/rag/gguf_backend.py`: `GGUFBackend` com a mesma interface de `FT11BackendV3.generate()` sobre llama.cpp `/v1/chat/completions`; `allowed_json` vira JSON Schema (`response_format`) com enums dos IDs/aliases fornecidos; verificação SHA-256 do GGUF e `/health` na inicialização; `count_input` via `/tokenize`.
+- Novo `llm/src/rag/draft_response.py`: prompt e guardas da redação (sem URLs, IDs de evidência, claims de aprovação; limites de tamanho).
+- Novo `llm/src/rag/document_chain_v4.py`: `DocumentChainV4(DocumentChainV3)` remonta a cadeia LCEL com `draft` + `check_draft` após a validação congelada; `dados.redacao` é aditiva e `dados.trecho` permanece canônico. Módulos congelados do `readiness.json` não foram alterados.
+- `patient_facts_chain.py` (não congelado): mesmos passos de redação; testes ajustados ao novo comportamento (seleção não chama modelo sem registros; resta só a redação da ausência).
+- Novo `llm/src/rag/runtime_server_gguf.py`: runtime `/query` com `DocumentChainV4`/`PatientFactsChain` sobre `GGUFBackend`, porta padrão 8002, artefatos por run_id. A ponte antiga `gguf_runtime_server.py` (sem RAG) foi mantida como modo standalone.
+- `application/assistant.py`: resposta exibida prefere `dados.redacao`, com fallback a `dados.trecho`.
+- `ROTEIRO_VIDEO.md` foi removido depois a pedido do usuário; referências em README/AGENTS/inventário foram limpas. O conteúdo permanece recuperável no histórico Git (`df1d982^`).
+
+**Validação:** 85 testes API/UI + 143 testes LLM aprovados; 1 falha pré-existente não relacionada (`test_selection_uses_clone_layout_when_historical_paths_are_absent` — o commit `585cebd` reverteu a portabilidade sem remover o teste; `ft11_backend.py` é módulo congelado). Probes reais com llama-server b12138 + GGUF: documental `documented_quote` com `redacao` e fonte/offsets; ausência `pendente` com redação de ausência; fato de prontuário `informativo` com `redacao`; consulta hostil bloqueada pelo guard. Execuções `*_gguf01_*` em `artifacts/experiments/` permanecem locais (saídas operacionais).
+
+**Pendências:** publicar GGUF no HF (`scripts/publish_ft14_hf.sh` + `HF_MODEL_CARD.md` prontos; requer `HF_TOKEN`); reproduzir pesos FT-11 se o runtime FT-11/RAG original for necessário; métricas do piloto FT-11 não se transferem ao FT-14 GGUF.

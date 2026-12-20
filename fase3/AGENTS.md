@@ -12,7 +12,7 @@ Implemente somente o necessário à tarefa. Preserve mudanças locais, banco, pe
 - `clinical/`: leitura SQLite, contexto, recuperação de fatos e seed sintético. `tools/`: catálogo e cálculo de IMC. O chat ainda reconhece essas rotas por regras; não declarar agente de tools integrado.
 - `safety/`: guardas, auditoria e revisão persistente. Nunca gerar aprovação humana automaticamente. A identidade do revisor é declarada pelo usuário neste protótipo.
 - `interfaces/`: Streamlit e CLI. Reutilizar contratos/serviços; não duplicar regras ou gravar formatos paralelos de auditoria.
-- `llm/src/finetuning/`: preparação, treino QLoRA e avaliação. `llm/src/rag/`: backend FT-11, recuperação BM25, cadeia documental e cadeia factual de prontuário.
+- `llm/src/finetuning/`: preparação, treino QLoRA e avaliação. `llm/src/rag/`: backend FT-11/GGUF (FT-14 executável), recuperação BM25, cadeia documental v4 e cadeia factual de prontuário.
 - `tests/` usa SDK API; `llm/tests/` usa SDK LLM. Consulte o ambiente configurado no PyCharm antes de executar Python. Dependências dos dois SDKs têm versões diferentes deliberadamente.
 
 ## Instruções para os arquivos Markdown
@@ -24,7 +24,6 @@ Implemente somente o necessário à tarefa. Preserve mudanças locais, banco, pe
 | `docs/PLANO_EXECUCAO.md` | Tarefas, status, ambiente, comandos, resultados e artefatos. Marcar em andamento antes e concluir apenas com evidência. Entradas antigas são históricas. |
 | `docs/RELATORIO_TECNICO.md` | Arquitetura efetiva, diagrama LangChain/LangGraph, dados, fine-tuning, avaliação, fontes e limitações. Atualizar após validação de mudanças relevantes. |
 | `docs/GUIA_VALIDACAO.md` | Casos reproduzíveis, resultados esperados, testes e procedimento manual de revisão. Não declarar testes executados sem registro. |
-| `docs/ROTEIRO_VIDEO.md` | Plano para apresentação de até 15 minutos; distinguir roteiro de vídeo realmente gravado. |
 | `docs/RESUMO_ENTREGA_GRUPO.md` | Descrição da entrega para o grupo: funcionalidades, pastas/arquivos, testes, reprodução e pendências. Atualizar quando mudar o escopo apresentado. |
 | `docs/REVISAO_DOCUMENTACAO.md` | Inventário dos `.md` próprios, classificação ativo/histórico/gerado e links da revisão. |
 | `docs/PLANO_RAG.md` | Contratos e preservação do piloto documental. Nova versão exige corpus/índice/avaliação novos, sem sobrescrever a versão aceita. |

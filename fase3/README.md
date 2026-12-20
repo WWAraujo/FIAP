@@ -1,6 +1,6 @@
 # Fase 3 — Assistente médico acadêmico
 
-Protótipo para médicos/equipe assistencial, com prontuários sintéticos, FT-11 (Qwen3.5-9B com QLoRA), LangChain/LCEL, LangGraph, fontes e revisão registrada. Não foi validado clinicamente e não tem autenticação profissional. O sistema não emite prescrição ou diagnóstico definitivo.
+Protótipo para médicos/equipe assistencial, com prontuários sintéticos, FT-14 GGUF (Qwen3.5-9B com continuação MedPT, quantizado Q4_K_M via llama.cpp), LangChain/LCEL, LangGraph, fontes e revisão registrada. O FT-11 (QLoRA) permanece como seleção histórica em `best_model.json`, pendente de reprodução dos pesos. Não foi validado clinicamente e não tem autenticação profissional. O sistema não emite prescrição ou diagnóstico definitivo.
 
 ## Iniciar no PyCharm
 
@@ -8,23 +8,24 @@ Há dois ambientes independentes. Se os SDKs já estão configurados, não os re
 
 | Processo | Interpretador | Configuração |
 |---|---|---|
-| FT-11/RAG | `fase3/llm/.venv/bin/python` | Script `fase3/llm/src/rag/runtime_server.py` |
+| FT-14/RAG | `fase3/llm/.venv/bin/python` | Script `fase3/llm/src/rag/runtime_server_gguf.py` (porta 8002) + `llama-server` na 8080 |
 | Interface | `fase3/.venv/bin/python` | Módulo `streamlit`, parâmetros `run app.py`, diretório de trabalho `fase3` |
 
-Na raiz FIAP, inicie primeiro o modelo e aguarde a prontidão:
+O caminho integrado pronto é `bash fase3/scripts/run_ft14_gguf.sh`, que sobe llama-server, o runtime FT-14 e o Streamlit. Manualmente, na raiz FIAP, inicie primeiro o modelo e aguarde a prontidão:
 
 ```bash
-fase3/llm/.venv/bin/python -B fase3/llm/src/rag/runtime_server.py
+fase3/llm/bin/llama.cpp/llama-server -m fase3/llm/models/ft14/FT14_MedPT_20261020-Q4_K_M.gguf --port 8080 --reasoning off -ngl 99
+fase3/llm/.venv/bin/python -B fase3/llm/src/rag/runtime_server_gguf.py --port 8002
 ```
 
-Mensagem esperada: `FT-11/RAG pronto em http://127.0.0.1:8001`. Em outro terminal:
+Mensagem esperada: `FT-14/GGUF com cadeias LCEL pronto em http://127.0.0.1:8002`. Em outro terminal:
 
 ```bash
 cd fase3
-.venv/bin/python -B -m streamlit run app.py
+FT11_RUNTIME_URL=http://127.0.0.1:8002 .venv/bin/python -B -m streamlit run app.py
 ```
 
-Abra **http://localhost:8501**. Não há botão de inicialização. Selecione um paciente e use Atendimento, Prontuário, Triagem e Auditoria. O processo do modelo mantém uma cópia carregada; consultas são serializadas porque o verificador documental alterna o adapter.
+Abra **http://localhost:8501**. Não há botão de inicialização. Selecione um paciente e use Atendimento, Prontuário, Triagem e Auditoria. O processo do modelo mantém uma cópia carregada; o servidor HTTP atende as consultas em sequência.
 
 ## Preparar outro ambiente
 
@@ -41,15 +42,15 @@ python3.14 -m venv .venv
 .venv/bin/python -m pip install -e .
 ```
 
-Esses comandos não instalam o driver da GPU. A base Qwen e os adapters FT-10/FT-11 são arquivos grandes locais e não estão no Git. Obtenção, reprodução e caminhos estão no [README LLM](llm/README.md). O adapter do projeto não possui URL pública registrada: é preciso copiá-lo de uma execução existente ou reproduzir os treinos e avaliar a nova seleção. Nova execução não herda o recibo do modelo histórico.
+Esses comandos não instalam o driver da GPU. O caminho FT-14 GGUF não exige ROCm: roda via llama.cpp em CPU ou GPU genérica. A base Qwen e os adapters FT-10/FT-11 são arquivos grandes locais e não estão no Git; os pesos do FT-11 estão pendentes de reprodução nesta máquina. O FT-14 GGUF está em `llm/models/ft14/` (não versionado) e pode ser obtido pelo [guia de compartilhamento](docs/COMPARTILHAR_FT14.md) ou Hugging Face. Obtenção e reprodução do FT-11 estão no [README LLM](llm/README.md). Nova execução de treino não herda o recibo do modelo histórico.
 
-`best_model.json`, a configuração do adapter e o manifesto contêm caminhos absolutos da execução original. Quando esses caminhos não existem, o runtime procura o adapter em `llm/artifacts/adapters/<run_id>/adapter`, a base em `llm/models/base/Qwen3.5-9B` e o prompt em `llm/data/factual_v2/`; isso permite extrair o pacote FT-11 nesse layout em outro clone sem alterar hashes. O runtime confere versões, módulos, índice, configuração e pesos antes de atender. Sem os arquivos locais de modelo, o clone não executa inferência. Os testes de software usam mocks e podem ser executados sem carregar os pesos.
+`best_model.json`, a configuração do adapter e o manifesto registram a seleção FT-11 com caminhos absolutos da execução original. Quando esses caminhos não existem, o runtime FT-11 procura o adapter em `llm/artifacts/adapters/<run_id>/adapter`, a base em `llm/models/base/Qwen3.5-9B` e o prompt em `llm/data/factual_v2/`; o runtime FT-14/GGUF confere o SHA-256 do GGUF e o prompt em `llm/models/ft14/`. Sem os arquivos locais, o clone não executa inferência. Os testes de software usam mocks e podem ser executados sem carregar os pesos.
 
 ## Comportamento disponível
 
 - Prontuário: SQLite relido a cada consulta. Alergias e IMC têm rotas determinísticas com fontes.
-- Fatos do paciente: medicamentos, exames, consultas futuras, idade e sinais vitais são recuperados do contexto e conferidos pelo FT-11 na cadeia LCEL factual. A resposta copia registros fornecidos ou declara ausência, sem inferir tratamento.
-- Documentos: BM25, seleção documental FT-11, verificador-base e fontes com título, versão, trecho e offsets. O corpus oficial admitido contém páginas de portaria, sem anexos clínicos; não supor cobertura completa dos PCDTs.
+- Fatos do paciente: medicamentos, exames, consultas futuras, idade e sinais vitais são recuperados do contexto e conferidos pelo FT-14 na cadeia LCEL factual. A resposta copia registros fornecidos ou declara ausência, sem inferir tratamento.
+- Documentos: BM25, seleção documental FT-14, verificação de suporte e fontes com título, versão, trecho e offsets; o modelo também redige a resposta ao médico (`dados.redacao`), com fallback ao trecho literal. O corpus oficial admitido contém páginas de portaria, sem anexos clínicos; não supor cobertura completa dos PCDTs.
 - Triagem: grafo LangGraph com estado isolado, consulta ao prontuário/documentos, exames reais pendentes/vencidos, alertas e propostas rastreáveis. Regras de prioridade são demonstrativas. Sem documento pertinente, o sistema solicita completar evidências.
 - Revisão: cada rascunho elegível tem snapshot/hash e estado pendente. O usuário informa responsável, decisão e confirmação explícita. A decisão é única e vinculada ao paciente. A identidade é declarada, não autenticação profissional; testes simulados não são aprovação clínica.
 
@@ -77,7 +78,7 @@ fase3/.venv/bin/python -B -m pytest fase3/tests -q -p no:cacheprovider
 fase3/llm/.venv/bin/python -B -m pytest fase3/llm/tests -q -p no:cacheprovider
 ```
 
-Rotas: `/assistant/query`, `/workflows`, `/reviews/{id}` e `/reviews/{id}/decision`. A rota `/query` é o legado Ollama, independente do chat FT-11. Contratos em [application/README.md](src/medical_assistant/application/README.md). `FT11_RUNTIME_URL` altera o destino padrão localhost:8001; o servidor aceita `--port`. `REVIEW_DB_PATH` permite isolar a persistência de revisão em testes.
+Rotas: `/assistant/query`, `/workflows`, `/reviews/{id}` e `/reviews/{id}/decision`. A rota `/query` é o legado Ollama, independente do chat FT-14. Contratos em [application/README.md](src/medical_assistant/application/README.md). `FT11_RUNTIME_URL` aponta o chat para o runtime (padrão localhost:8001 do FT-11; use `http://127.0.0.1:8002` para o FT-14/GGUF); o servidor aceita `--port`. `REVIEW_DB_PATH` permite isolar a persistência de revisão em testes.
 
 ## Entrega e documentação
 
@@ -89,7 +90,6 @@ O Git inclui código da aplicação, treino/preparação, testes, corpora sinté
 - [Guia de validação](docs/GUIA_VALIDACAO.md).
 - [Guia simples para compartilhar o candidato FT-14](docs/COMPARTILHAR_FT14.md).
 - [Como executar o projeto e o FT-14](docs/EXECUTAR_PROJETO_E_FT14.md).
-- [Roteiro do vídeo de até 15 minutos](docs/ROTEIRO_VIDEO.md).
 - [Plano e evidências de execução](docs/PLANO_EXECUCAO.md).
 - [Índice da revisão Markdown](docs/REVISAO_DOCUMENTACAO.md).
 - [Instruções de manutenção](AGENTS.md).

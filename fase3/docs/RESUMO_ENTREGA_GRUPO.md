@@ -1,10 +1,10 @@
 # Apresentação da entrega — Fase 3
 
-Consolidação em 16/10/2026, branch `feature/fase-3`. Este resumo reúne o trabalho acumulado da aplicação, integração e organização da entrega. O fine-tuning FT-10/FT-11 já havia sido realizado; a integração recente utiliza esses pesos, sem treinamento novo.
+Consolidação em 16/10/2026, branch `feature/fase-3`; atualização de modelo em 02/12/2026. Este resumo reúne o trabalho acumulado da aplicação, integração e organização da entrega. O fine-tuning FT-10/FT-11 já havia sido realizado; o FT-14 (continuação com MedPT) é o modelo executável atual em GGUF. Os pesos do FT-11 estão pendentes de reprodução nesta máquina.
 
 ## O que o projeto entrega
 
-Um assistente acadêmico para médicos/equipe assistencial, com interface web, prontuários sintéticos em SQLite, modelo Qwen3.5-9B adaptado com QLoRA (FT-11), recuperação de documentos, cálculo de IMC, workflow LangGraph e revisão humana registrada. O sistema apresenta evidências da resposta e grava eventos para auditoria.
+Um assistente acadêmico para médicos/equipe assistencial, com interface web, prontuários sintéticos em SQLite, modelo Qwen3.5-9B adaptado (FT-14 GGUF: continuação MedPT do FT-11, quantizado Q4_K_M via llama.cpp), recuperação de documentos, cálculo de IMC, workflow LangGraph e revisão humana registrada. O sistema apresenta evidências da resposta — e o modelo redige a resposta ao médico dentro da cadeia LCEL, com verificação de fontes por cima — e grava eventos para auditoria.
 
 O fluxo principal é: selecionar paciente → ler contexto atual do banco → verificar a solicitação → escolher a rota → consultar registros/documentos ou calcular IMC → validar resposta/fontes → apresentar rascunho → registrar decisão explícita de revisão quando aplicável.
 
@@ -22,7 +22,7 @@ fase3/
 │   ├── application/                 API, assistente, contratos e LangGraph
 │   ├── clinical/                    SQLite, contexto e pacientes sintéticos
 │   ├── tools/                       catálogo e cálculo de IMC
-│   ├── retrieval/                   cliente HTTP do FT-11
+│   ├── retrieval/                   cliente HTTP do runtime de inferência
 │   ├── safety/                      bloqueios, auditoria e revisão
 │   └── interfaces/                  Streamlit e CLI
 ├── tests/                           testes da aplicação
@@ -45,8 +45,8 @@ fase3/
 | `interfaces/cli.py` | Interface de linha de comando mantida compatível com o assistente. |
 | `application/assistant.py` | Coordena a pergunta: valida entrada, aplica guardas, reconhece rotas, chama o backend, reúne fontes e registra rascunho/auditoria. |
 | `application/contracts.py` | Define estruturas tipadas de pergunta, contexto, resposta e fonte. Confere citações literais/offsets e vínculo entre resposta e fonte fornecida. |
-| `application/api.py` | Disponibiliza `/assistant/query`, `/workflows`, `/reviews/{id}` e `/reviews/{id}/decision`. Mantém `/query` como legado Ollama independente do chat FT-11. |
-| `retrieval/ft11_client.py` | Envia pergunta/contexto por HTTP ao runtime FT-11 e valida a resposta; indisponibilidade é erro explícito. |
+| `application/api.py` | Disponibiliza `/assistant/query`, `/workflows`, `/reviews/{id}` e `/reviews/{id}/decision`. Mantém `/query` como legado Ollama independente do chat com o modelo ajustado. |
+| `retrieval/ft11_client.py` | Envia pergunta/contexto por HTTP ao runtime de inferência (FT-14 GGUF na porta 8002) e valida a resposta; indisponibilidade é erro explícito. |
 
 Os caminhos abreviados dessa tabela partem de `src/medical_assistant/`.
 
@@ -67,10 +67,13 @@ Dados do paciente ficam em `data/prontuarios.db`, local. Não são documentos ve
 
 | Arquivo/pasta | Responsabilidade |
 |---|---|
-| `llm/src/rag/runtime_server.py` | Processo persistente que carrega FT-11, verifica identidade/recibo e atende consultas na porta 8001. Escolhe cadeia factual de paciente ou documental. |
-| `llm/src/rag/ft11_backend.py` | Carregamento local da base/adapter, identidade e geração; versões posteriores reutilizam esse backend. |
-| `llm/src/rag/document_chain.py`, `document_chain_v2.py`, `document_chain_v3.py` | Versões preservadas das cadeias documentais LCEL. O runtime atual utiliza v3: BM25, seleção FT-11, verificador-base e resolução literal de fontes. |
-| `llm/src/rag/patient_facts_chain.py` | Cadeia LCEL factual: prepara prompt com registros fornecidos, consulta FT-11 e valida escolha entre evidência e ausência. Valores apresentados são resolvidos a partir dos registros, sem permitir novos valores livres. |
+| `llm/src/rag/runtime_server_gguf.py` | Runtime atual: serve o FT-14 GGUF via llama.cpp na porta 8002, com as cadeias LCEL completas e redação. Mesmo contrato `/query` do FT-11. |
+| `llm/src/rag/runtime_server.py` | Runtime FT-11 original (porta 8001): confere recibo e identidade dos pesos; **pendente de reprodução** nesta máquina. |
+| `llm/src/rag/gguf_backend.py` | Backend do FT-14 GGUF via llama.cpp `/v1/chat/completions`, com a mesma interface de geração do backend FT-11 e `allowed_json`→JSON Schema. |
+| `llm/src/rag/ft11_backend.py` | Carregamento local da base/adapter FT-11, identidade e geração; versões posteriores reutilizam esse backend. |
+| `llm/src/rag/document_chain.py`, `document_chain_v2.py`, `document_chain_v3.py` | Versões preservadas das cadeias documentais LCEL. |
+| `llm/src/rag/document_chain_v4.py`, `draft_response.py` | Cadeia atual: estende a v3 congelada com `draft` (modelo redige a resposta ao médico só com material verificado) e `check_draft` (guardas; `dados.redacao` aditiva, fallback ao `trecho` literal). |
+| `llm/src/rag/patient_facts_chain.py` | Cadeia LCEL factual: prepara prompt com registros fornecidos, consulta o modelo ajustado e valida escolha entre evidência e ausência, com os mesmos passos de redação. Valores apresentados são resolvidos a partir dos registros, sem permitir novos valores livres. |
 | `llm/src/rag/query_document.py` | Consulta documental pela CLI e auditoria por execução; não é o ponto de entrada do site. |
 | `llm/src/rag/prepare_manifest.py`, `compare_retrieval.py` | Preparação/conferência do corpus e comparação de recuperação BM25/E5. BM25 foi escolhido; E5 não é dependência do chat atual. |
 | `llm/src/rag/evaluate_*.py`, `review_v3.py`, `prepare_reserved_v*.py` | Avaliação, revisão e preparação dos conjuntos versionados. Testes reservados consumidos não devem ser reabertos como novos testes independentes. |
@@ -103,11 +106,11 @@ FT-10 usa corpus sintético `llm/data/contextual_v1/` (960/120/120). FT-11 conti
 
 FT-11 utiliza Qwen3.5-9B, QLoRA NF4/BF16, uma época, LR 1e-5, comprimento 512 e LoRA r=8. No teste principal: 100/112 acertos documentais/contextuais contra 29/112 da base; 22/48 factuais adequados contra 20/48, ainda com 11 inadequados. No desafio adicional houve regressão de adequados (5/12 contra 6/12). São resultados limitados, sem validação clínica ou superioridade universal.
 
-A seleção fica em `llm/artifacts/best_model.json`. Manifestos/configurações FT-10/FT-11 e sete execuções completas selecionadas permanecem no Git, junto de revisões históricas, incluindo reprovações. A relação exata está em `llm/artifacts/versioning_policy.json` e no README dos artefatos. Os pesos ficam locais.
+A seleção fica em `llm/artifacts/best_model.json` (FT-11, registro histórico). Manifestos/configurações FT-10/FT-11 e sete execuções completas selecionadas permanecem no Git, junto de revisões históricas, incluindo reprovações; em 02/12/2026 os resultados brutos foram restaurados do histórico. A relação exata está em `llm/artifacts/versioning_policy.json` e no README dos artefatos. Os pesos do FT-11 não existem nesta máquina (reprodução pendente); o FT-14 GGUF está em `llm/models/ft14/` e pode ser publicado/obtido via Hugging Face.
 
 ## Testes e validação
 
-Foram aprovados **82 testes de aplicação/UI** e **124 testes do módulo LLM**. Incluem contratos, cálculo, banco, fontes, grafo, concorrência, falhas, revisão, bloqueios e formulário. Os mesmos testes passaram em cópia contendo somente os arquivos selecionados para a entrega, usando os SDKs existentes. Isso não representa instalação limpa em outra máquina nem validação clínica.
+Foram aprovados **85 testes de aplicação/UI** e **143 testes do módulo LLM** na validação atual (incluindo a cadeia v4 e o backend GGUF). Incluem contratos, cálculo, banco, fontes, grafo, concorrência, falhas, revisão, bloqueios e formulário. Os mesmos testes passaram em cópia contendo somente os arquivos selecionados para a entrega, usando os SDKs existentes. Isso não representa instalação limpa em outra máquina nem validação clínica.
 
 A integração `20261016T101610484760Z_delivery_live` passou em **6/6 verificações com FT-11 real**: medicamentos, exame vencido, consulta futura, portaria, bloqueio e workflow com fontes. Resumo versionado em `llm/artifacts/experiments/`; respostas operacionais permanecem locais.
 
@@ -128,29 +131,23 @@ Ficam fora: pesos-base/adapters binários, SDKs `.venv`, caches, SQLite, logs, r
 | [README principal](../README.md) | Instalação, processos, banco, comandos e limitações. |
 | [Relatório técnico](RELATORIO_TECNICO.md) | Arquitetura/diagramas, fine-tuning, avaliação e análise completa. |
 | [Guia de validação](GUIA_VALIDACAO.md) | Perguntas e resultados esperados para demonstração. |
-| [Roteiro de vídeo](ROTEIRO_VIDEO.md) | Apresentação de até 15 minutos. |
 | [Plano de execução](PLANO_EXECUCAO.md) | Critérios, histórico e evidências por tarefa. |
 | [Revisão documental](REVISAO_DOCUMENTACAO.md) | Inventário dos Markdown ativos/históricos/gerados. |
 | [AGENTS da fase](../AGENTS.md) | Instruções de manutenção do código e de cada documento. |
 
 ## Como demonstrar
 
-Na raiz FIAP, iniciar o modelo e aguardar prontidão:
+Na raiz FIAP, o caminho integrado sobe llama-server (FT-14 GGUF), o runtime das cadeias e o site:
 
 ```bash
-fase3/llm/.venv/bin/python -B fase3/llm/src/rag/runtime_server.py
+bash fase3/scripts/run_ft14_gguf.sh
 ```
 
-Em outro terminal:
-
-```bash
-cd fase3
-.venv/bin/python -B -m streamlit run app.py
-```
+O runtime FT-11 original (`runtime_server.py`, porta 8001) permanece documentado para reprodução em [EXECUTAR_PROJETO_E_FT14.md](EXECUTAR_PROJETO_E_FT14.md), mas exige os pesos do adapter, hoje indisponíveis nesta máquina; os passos manuais equivalentes também estão lá.
 
 Abrir `http://localhost:8501`. Mostrar paciente, alergia, IMC, medicamento, exame vencido, fonte documental, workflow e revisão explícita, seguindo o guia. A API FastAPI é opcional ao site.
 
-Em outro computador, o clone sozinho não carrega a LLM: é necessário preparar os dois SDKs e copiar os pesos da execução aceita ou reproduzir treino/avaliação, respeitando caminhos/identidade e recibos. Não alterar hashes para contornar a conferência. Instalação/configuração detalhadas nos READMEs.
+Em outro computador, o clone sozinho não carrega a LLM: para o caminho atual, baixe o FT-14 GGUF (Hugging Face ou guia de compartilhamento), o llama.cpp e use `runtime_server_gguf.py`; para reproduzir o FT-11/RAG original, é necessário preparar os dois SDKs com ROCm e reproduzir treino/avaliação, respeitando caminhos/identidade e recibos. Não alterar hashes para contornar a conferência. Instalação/configuração detalhadas nos READMEs.
 
 ## Limites e pendências para a apresentação
 

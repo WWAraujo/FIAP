@@ -17,13 +17,16 @@ def evidence():
 def test_model_selects_supplied_patient_facts_without_inventing_response():
     backend=Mock()
     def generate(prompt,**options):
+        if 'allowed_json' not in options:
+            return {'response':'Medicamento registrado: Metformina.','output_limit_reached':False}
         assert 'Metformina' in prompt and 'P1' in prompt
         return {'response':json.dumps(options['allowed_json'][0]),'output_limit_reached':False}
     backend.generate.side_effect=generate
     result=PatientFactsChain(backend,evidence()).invoke('Qual medicamento está registrado?')
     assert result['answer']['dados']['trecho']=='Medicamento: Metformina'
+    assert result['answer']['dados']['redacao']=='Medicamento registrado: Metformina.'
     assert result['answer']['fonte']=='sqlite:medications:1'
-    assert result['sources'] and backend.generate.call_count==1
+    assert result['sources'] and backend.generate.call_count==2
 
 
 def test_missing_records_do_not_call_model_and_invalid_generation_is_explicit():
@@ -31,7 +34,9 @@ def test_missing_records_do_not_call_model_and_invalid_generation_is_explicit():
     data=evidence();data['sources']=[]
     result=PatientFactsChain(backend,data).invoke('Qual medicamento?')
     assert result['answer']['status']=='pendente' and result['sources']==[]
-    backend.generate.assert_not_called()
+    # Sem registros, a seleção não chama o modelo; resta apenas a redação da ausência.
+    backend.generate.assert_called_once()
+    assert 'allowed_json' not in backend.generate.call_args.kwargs
     backend.generate.return_value={'response':'{"status":"informativo","dados":{"valor":"inventado"}}','output_limit_reached':False}
     with pytest.raises(ValueError,match='fora dos contratos'):
         PatientFactsChain(backend,evidence()).invoke('Qual medicamento?')

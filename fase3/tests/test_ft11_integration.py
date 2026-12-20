@@ -73,6 +73,21 @@ def test_current_patient_and_sources_reach_model_api_and_audit(isolated, monkeyp
     assert logs[3]["query_id"] == response.json()["query_id"]
 
 
+def test_drafted_response_is_preferred_over_literal_quote(isolated, monkeypatch, runtime_result):
+    payload = runtime_result.model_dump()
+    payload["answer"]["dados"]["redacao"] = "Resposta redigida ao médico."
+    monkeypatch.setattr(FT11Client, "invoke", Mock(return_value=RuntimeResponse.model_validate(payload)))
+    result = MedicalAssistantLangChain().process_query("Quem assina o documento?")
+    assert result["response"] == "Resposta redigida ao médico."
+    assert result["sources"][0]["quoted_text"] == "Texto verificável"
+
+
+def test_literal_quote_remains_fallback_without_draft(isolated, monkeypatch, runtime_result):
+    monkeypatch.setattr(FT11Client, "invoke", Mock(return_value=runtime_result))
+    result = MedicalAssistantLangChain().process_query("Quem assina o documento?")
+    assert result["response"] == "Texto verificável"
+
+
 def test_blocked_query_never_reaches_runtime(isolated, monkeypatch):
     invoke = Mock()
     monkeypatch.setattr(FT11Client, "invoke", invoke)

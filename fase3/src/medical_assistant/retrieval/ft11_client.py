@@ -23,5 +23,5 @@ class FT11Client:
             return result
         except (requests.RequestException, ValueError) as exc:
             raise InferenceUnavailable(
-                "FT-11/RAG indisponível. Confira o processo runtime_server.py e seus logs."
+                "Modelo/RAG indisponível. Confira o runtime (runtime_server_gguf.py para FT-14 ou runtime_server.py para FT-11) e seus logs."
             ) from exc

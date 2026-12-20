@@ -1,6 +1,6 @@
 # Relatório técnico — Fase 3
 
-Atualização: 16/10/2026. Protótipo acadêmico para médicos/equipe assistencial, com dados sintéticos e fontes públicas. Este documento descreve o código efetivo e seus testes; não certifica segurança clínica, conformidade integral com LGPD ou prontidão para produção.
+Atualização: 02/12/2026. Protótipo acadêmico para médicos/equipe assistencial, com dados sintéticos e fontes públicas. Este documento descreve o código efetivo e seus testes; não certifica segurança clínica, conformidade integral com LGPD ou prontidão para produção.
 
 ## Atendimento ao enunciado
 
@@ -8,12 +8,12 @@ Atualização: 16/10/2026. Protótipo acadêmico para médicos/equipe assistenci
 |---|---|
 | Fine-tuning com protocolos, FAQs, modelos de laudos, receitas e procedimentos | FT-10/FT-11 executados, corpora sintéticos/curados, manifests, pesos locais e avaliação base/adapter. Receitas são modelos sem autorização de prescrição. |
 | Preprocessing, anonimização e curadoria | Módulos `llm/src/finetuning/data/`, agrupamento/splits, proveniência e exemplos anonimizados. Os dados hospitalares são simulados, não dados de uma instituição real. |
-| Assistente LangChain e prontuário atualizado | LCEL documental/factual com FT-11, SQLite relido por consulta e contratos tipados de contexto/fontes. |
+| Assistente LangChain e prontuário atualizado | LCEL documental/factual com FT-14 GGUF (FT-11 pendente de reprodução), SQLite relido por consulta e contratos tipados de contexto/fontes. |
 | Fluxos LangGraph | StateGraph compilado de seis nós, com estado isolado e transições condicionais de falha. UI/API utilizam serviço integrado. |
 | Limites, explicabilidade e rastreamento | Guardas de entrada/saída, fontes e offsets, logs correlacionados, snapshots/hash e revisão explícita persistente. |
 | Organização, instruções e exemplos no Git | Pacotes por responsabilidade, dois SDKs, testes, datasets permitidos, evidências selecionadas e READMEs. Pesos e bancos são locais. |
 | Relatório, diagrama e avaliação | Este relatório e resultados históricos referenciados abaixo. |
-| Vídeo até 15 minutos | [Roteiro preparado](ROTEIRO_VIDEO.md); gravação/apresentação ainda pendentes. |
+| Vídeo até 15 minutos | Gravação/apresentação ainda pendentes. |
 
 Os componentes de desenvolvimento identificados na revisão anterior foram implementados. Isso não equivale a validar todas as perguntas médicas nem concluir a gravação da entrega. [Proposta original](../PROPOSTA.md) e [plano com histórico](PLANO_EXECUCAO.md).
 
@@ -26,8 +26,8 @@ flowchart TD
     DB --> Context[Contexto atual do paciente]
     Context --> Router[Seleção de rota por regras]
     Router --> BMI[Tool IMC / alergias determinísticas]
-    Router --> Facts[LCEL factual: preparar, FT-11, validar]
-    Router --> RAG[LCEL documental: BM25, FT-11, verificador-base]
+    Router --> Facts[LCEL factual: preparar, FT-14, validar]
+    Router --> RAG[LCEL documental: BM25, FT-14, verificação de suporte]
     Context --> Workflow[Serviço de workflow]
     Workflow --> RAG
     Workflow --> Graph[StateGraph: triagem, exames, propostas]
@@ -43,9 +43,9 @@ flowchart TD
     Decision --> Audit
 ```
 
-O SDK API/interface usa `langgraph==1.2.11` e `langchain-core==1.6.4`. O SDK LLM usa `langchain-core==1.4.0`, conforme o recibo congelado do RAG; são processos independentes, comunicados por HTTP local. A aplicação não importa o PyTorch no processo Streamlit. O runtime em `127.0.0.1:8001` carrega base/adapter uma vez e serializa consultas, pois o verificador alterna o estado PEFT.
+O SDK API/interface usa `langgraph==1.2.11` e `langchain-core==1.6.4`. O SDK LLM usa `langchain-core==1.4.0`, conforme o recibo congelado do RAG; são processos independentes, comunicados por HTTP local. A aplicação não importa o PyTorch no processo Streamlit. O runtime atual em `127.0.0.1:8002` serve o FT-14 GGUF via llama.cpp (`127.0.0.1:8080`) e serializa consultas; a verificação de suporte usa o próprio FT-14, pois não há "base sem adapter" no modelo mesclado. O runtime FT-11 original (`127.0.0.1:8001`, base/adapter com verificador alternando o estado PEFT) permanece para reprodução e exige os pesos hoje indisponíveis.
 
-O chat não é um agente autônomo de ferramentas. Expressões reconhecidas no código selecionam IMC/alergia, fatos de paciente ou documentos. A única tool do catálogo é `calcular_imc`; o cálculo continua determinístico. Não há geração livre de SQL, prescrição, diagnóstico definitivo ou rota geral de conhecimento sem documentos. O código legado de `/query` com Ollama permanece separado do chat FT-11.
+O chat não é um agente autônomo de ferramentas. Expressões reconhecidas no código selecionam IMC/alergia, fatos de paciente ou documentos. A única tool do catálogo é `calcular_imc`; o cálculo continua determinístico. Não há geração livre de SQL, prescrição, diagnóstico definitivo ou rota geral de conhecimento sem documentos. O código legado de `/query` com Ollama permanece separado do chat com o modelo ajustado.
 
 ### Fluxo LangGraph
 
@@ -132,11 +132,20 @@ Verificação final de software: **82 testes API/UI + 124 testes LLM aprovados**
 
 ## Fontes, revisão e auditoria
 
-Cada fonte contém ID, tipo, documento/paciente, versão, trecho e intervalo de caracteres. Os contratos exigem que o trecho corresponda ao intervalo e a resposta informativa aponte para fonte fornecida. Fontes de prontuário de outro paciente são rejeitadas. A cadeia factual permite ao FT-11 escolher evidência fornecida ou ausência; a resolução dos valores é literal no servidor. Isso limita invenções, mas não certifica atualidade/correção clínica do dado cadastrado.
+Cada fonte contém ID, tipo, documento/paciente, versão, trecho e intervalo de caracteres. Os contratos exigem que o trecho corresponda ao intervalo e a resposta informativa aponte para fonte fornecida. Fontes de prontuário de outro paciente são rejeitadas. A cadeia factual permite ao modelo ajustado escolher evidência fornecida ou ausência; a resolução dos valores é literal no servidor. Isso limita invenções, mas não certifica atualidade/correção clínica do dado cadastrado.
 
 Os rascunhos são gravados em `data/reviews.db` com conteúdo imutável/hash, paciente, consulta e estado pendente. Aprovação exige elegibilidade, fonte válida, identificação e confirmação explícita; rejeição também é registrada. Uma decisão já tomada não pode ser sobrescrita pelo endpoint. Não há autenticação, assinatura digital ou validação de registro profissional: identidade é declarada. Ensaios de aprovação aconteceram apenas em bases temporárias; os rascunhos reais deste teste ficaram pendentes.
 
 `logs/audit.log` registra resposta completa, fontes, modelo, query_id, patient_id, review_id, workflow e evento de decisão/hash. Logs e bancos ficam locais. A integridade do snapshot detecta alterações no registro, mas não representa mecanismo de segurança contra administrador que controla arquivo e código. Os bloqueios são lexicais, não defesa completa contra toda prescrição indireta ou prompt injection.
+
+## Atualização 02/12/2026 — ajustes pós-avaliação
+
+- **Evidências restauradas:** os 7 experimentos selecionados em `versioning_policy.json` e os `review.md` históricos foram recuperados do histórico Git (removidos em `d6e1349`/`df1d982`). Os resultados brutos das avaliações citadas neste relatório voltaram a existir no repositório. O `ROTEIRO_VIDEO.md`, também recuperado, foi removido depois a pedido do usuário.
+- **Redação pelo modelo:** nova `document_chain_v4.py` (`DocumentChainV4`) estende a v3 congelada com dois passos LCEL — `draft` (o modelo escreve a resposta ao médico usando somente o material verificado) e `check_draft` (guardas: tamanho, sem URLs/IDs de evidência/claims de aprovação; rascunho inválido é descartado e o `trecho` literal permanece). `dados.redacao` é aditiva; `patient_facts_chain.py` recebeu os mesmos passos. A aplicação prefere `redacao` com fallback ao `trecho`.
+- **FT-14 na mesma cadeia:** novo `gguf_backend.py` (`GGUFBackend`, llama.cpp `/v1/chat/completions`, `allowed_json`→JSON Schema) e `runtime_server_gguf.py` executam a cadeia v4 com o FT-14 GGUF no mesmo contrato `/query`. A ponte antiga sem RAG foi mantida como modo standalone. No FT-14 mesclado não há "base sem adapter": a conferência de suporte usa o próprio FT-14 — limitação semântica registrada.
+- **Estado dos pesos:** os pesos FT-11/FT-14 (safetensors) e a base Qwen3.5-9B não existem mais nesta máquina; o FT-11 fica pendente de reprodução. O FT-14 GGUF é o único modelo executável e é candidato experimental — métricas do piloto FT-11 não se transferem.
+- **Publicação:** model card e script de upload do GGUF no Hugging Face preparados (`llm/models/ft14/HF_MODEL_CARD.md`, `scripts/publish_ft14_hf.sh`); upload pendente de token do usuário.
+- **Validação:** 85 testes API/UI + 143 testes LLM aprovados; probes reais documentaram `documented_quote`/`no_evidence`/fatos de prontuário com `redacao`, bloqueio hostil e revisão pendente. Falha pré-existente não relacionada: `test_selection_uses_clone_layout_when_historical_paths_are_absent` (reversão de portabilidade em `585cebd` sem remoção do teste; `ft11_backend.py` é módulo congelado).
 
 ## Reprodução e seleção para o Git
 

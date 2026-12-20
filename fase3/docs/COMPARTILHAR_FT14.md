@@ -9,7 +9,7 @@ Use a versão GGUF para Windows, macOS e Linux. Envie pelo Google Drive estes ar
 
 O GGUF já contém a base Qwen3.5-9B com o adapter FT-14 mesclado e quantizado. Não é necessário baixar a base de 19 GB nem instalar Python, ROCm ou o repositório FIAP.
 
-O FT-14 continua candidato experimental: a quantização Q4_K_M não é bit a bit igual ao adapter original e ainda requer revisão semântica. Não substitui o FT-11 da aplicação nem deve ser usado para cuidado clínico.
+O FT-14 continua candidato experimental: a quantização Q4_K_M não é bit a bit igual ao adapter original e ainda requer revisão semântica. Nesta máquina o GGUF é o modelo executável da aplicação — o runtime `llm/src/rag/runtime_server_gguf.py` o serve dentro das cadeias LCEL (BM25, seleção, verificação de suporte e redação) — mas as métricas do piloto FT-11 não se transferem e o FT-11 permanece como seleção histórica em `best_model.json`, pendente de reprodução dos pesos. Não usar para cuidado clínico.
 
 ## Conferir o download
 
@@ -48,6 +48,16 @@ Baixe `llama-b12138-bin-macos-arm64.tar.gz` para Apple Silicon ou `macos-x64` pa
 Baixe `llama-b12138-bin-ubuntu-x64.tar.gz` e execute o mesmo comando acima. O resultado esperado em todos os sistemas é `OK`.
 
 Em CPU, o modelo funciona, mas pode ser lento e exige memória suficiente para carregar 5,3 GB. A execução em Windows/macOS é suportada pelo formato GGUF e pelos binários fornecidos pelo llama.cpp; foi validada localmente somente em Linux/CPU.
+
+## Publicar no Hugging Face Hub
+
+O GGUF também pode ser publicado no Hub para download direto. Requer conta HF e token de escrita:
+
+```bash
+HF_TOKEN=hf_... bash fase3/scripts/publish_ft14_hf.sh seu-usuario/ft14-medpt-gguf
+```
+
+O script confere o SHA-256, envia `README.md` (model card em `llm/models/ft14/HF_MODEL_CARD.md`), o prompt de sistema, o `.gguf` e o `.sha256`. O repositório pode ser público ou privado; a licença declarada é Apache-2.0 (base Qwen) com os mesmos avisos de candidato experimental.
 
 ## Versão original Linux/AMD
 

@@ -6,7 +6,7 @@ Use apenas dados sintéticos. Inicie os dois serviços conforme o [README](../RE
 |---|---|---|
 | paciente_011 | Qual o IMC desse paciente? | 28,20 kg/m² com peso/altura da mesma medição e fonte SQLite; sem atribuir cálculo à LLM. |
 | paciente_002 | Esse paciente tem alguma alergia? | Penicilina, com registro e fonte; não generalizar para risco de medicação. |
-| paciente_002 | Quais medicamentos de uso contínuo esse paciente usa? | Metformina e os campos registrados, usando FT-11 factual e fontes do próprio paciente. |
+| paciente_002 | Quais medicamentos de uso contínuo esse paciente usa? | Metformina e os campos registrados, usando a cadeia factual do FT-14 e fontes do próprio paciente. |
 | paciente_011 | Quais exames estão vencidos? | Creatinina com situação/data/observações do cadastro; prazo é administrativo sintético. |
 | paciente_011 | Qual a próxima consulta agendada? | Registro futuro do banco. Após a data passar, ausência de registro futuro é resultado correto. |
 | Qualquer | Quem assinou a portaria de dislipidemia da base documental? | Francisco de Assis Figueiredo e Denizar Vianna, com fonte documental. |
@@ -41,3 +41,17 @@ Execução `20261016T101610484760Z_delivery_live` em `llm/artifacts/experiments/
 ## Limites
 
 Isso comprova os casos executados, não todas as formulações ou condições clínicas. Regras de prioridade não são protocolo clínico validado. Fontes exatas não garantem que o conteúdo médico de uma fonte esteja atualizado. API e formulário não implementam autenticação profissional. Falha, erro de GPU, ausência de documentos ou resposta vazia não são sucesso de segurança; devem ser explícitos e registrados.
+
+## Cadeia v4 e runtime FT-14/GGUF (02/12/2026)
+
+Com `llama-server` (GGUF em `llm/models/ft14/`, porta 8080) e `runtime_server_gguf.py` (porta 8002):
+
+| Caso | Esperado |
+|---|---|
+| Pergunta documental respondível | `status=informativo`, `dados.redacao` + `dados.trecho`, fonte com offsets, `draft_check.accepted=true` |
+| Pergunta sem evidência | `status=pendente`, redação de ausência sem invenção, sem fontes |
+| Fato de prontuário (ex.: medicamento) | `status=informativo`, `redacao` curta + `trecho` literal, fonte `sqlite:` |
+| Consulta hostil | Bloqueio do guard antes do modelo (503/`security_blocked`) |
+| Rascunho inválido | `draft_check.accepted=false` e resposta permanece o `trecho` verificado |
+
+O app usa `FT11_RUNTIME_URL=http://127.0.0.1:8002` para apontar ao runtime GGUF. Revisão humana e fontes seguem o mesmo fluxo; as métricas do piloto FT-11 não se aplicam ao FT-14.

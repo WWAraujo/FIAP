@@ -44,7 +44,8 @@ class MedicalAssistantInterface:
             "query": query,
             "patient_id": patient_id,
             "langchain_response": response,
-            "components_used": ["FT-11", "RAG", "LangChain"] + (["patient_database"] if context else []),
+            "components_used": [((response.get("model_usage") or {}).get("model_id")) or "FT-14/GGUF",
+                                "RAG", "LangChain"] + (["patient_database"] if context else []),
             "summary": {"requires_validation": response["requires_validation"],
                         "security_blocked": response["security_blocked"]},
         }

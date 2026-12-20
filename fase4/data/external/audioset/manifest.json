@@ -1,0 +1,19 @@
+{
+  "source": "AudioSet — Google Research",
+  "url": "https://research.google.com/audioset/download.html",
+  "files": {
+    "eval_segments.csv": {
+      "sha256": "f7055f53935f70e74e39494a5c8c4c78f1700fce275028bd36e31186f33d45db",
+      "origin": "http://storage.googleapis.com/us_audioset/youtube_corpus/v1/csv/eval_segments.csv",
+      "description": "20.371 segmentos de avaliação: YTID, start/end, rótulos"
+    },
+    "class_labels_indices.csv": {
+      "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+      "origin": "http://storage.googleapis.com/us_audioset/youtube_corpus/v1/csv/class_labels_indices.csv",
+      "description": "Ontologia de 527 classes de eventos sonoros"
+    }
+  },
+  "license": "Metadados: Creative Commons Attribution 4.0 International (CC BY 4.0). Ontologia: CC BY-SA 4.0.",
+  "retrieved": "2026-11-30",
+  "limitation": "AudioSet NÃO distribui o áudio: os segmentos referenciam vídeos do YouTube e o download do áudio viola os Termos de Serviço do YouTube (confirmado pela equipe Google no grupo audioset-users). Apenas metadados foram obtidos. O áudio real da trilha AUD vem de Saarbrücken Voice Database e LibriSpeech."
+}

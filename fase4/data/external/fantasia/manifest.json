@@ -1,0 +1,22 @@
+{
+  "source": "Fantasia Database — PhysioNet",
+  "doi": "10.13026/C2RG61",
+  "url": "https://physionet.org/content/fantasia/1.0.0/",
+  "version": "1.0.0",
+  "license": "Open Data Commons Attribution License v1.0 (ODC-By 1.0)",
+  "citation": "Iyengar N, Peng C-K, Morin R, Goldberger AL, Lipsitz LA. Age-related alterations in the fractal scaling of cardiac interbeat interval dynamics. Am J Physiol 1996;271:1078-1084. https://www.ncbi.nlm.nih.gov/pubmed/8898003",
+  "retrieved": "2026-11-30",
+  "files": {
+    "heartbeat.tar.gz": {
+      "sha256": "ad317067b12d09a932120cba51f132ae94dab4b02ad9377dd1dde9f2eaf58cdf",
+      "description": "Subconjunto de ensino: 10 séries temporais de intervalo interbatimentos (segundos), ~2h cada, 5 jovens (Y1-Y5) e 5 idosos (O1-O5)"
+    },
+    "heartbeat/heartbeat/*.txt": {
+      "note": "Séries RR extraídas do tarball; hashes individuais registrados em docs/DADOS_EXTERNOS.md"
+    },
+    "RECORDS": {
+      "note": "Lista de registros do subconjunto"
+    }
+  },
+  "usage": "Séries temporais de sinais vitais (frequência cardíaca derivada de RR) para a trilha de detecção de anomalias. Sujeitos são adultos saudáveis em repouso; não contém anomalias rotuladas — ground truth será gerado em DAT-02/DAT-03."
+}

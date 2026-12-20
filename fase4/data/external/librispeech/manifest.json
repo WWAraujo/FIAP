@@ -1,0 +1,16 @@
+{
+  "source": "LibriSpeech dev-clean",
+  "url": "https://www.openslr.org/resources/12/dev-clean.tar.gz",
+  "version": "OpenSLR S12 dev-clean",
+  "license": "CC BY 4.0",
+  "citation": "Vassil Panayotov, Guoguo Chen, Daniel Povey, Sanjeev Khudanpur. LibriSpeech: an ASR corpus based on public domain audio books. ICASSP 2015.",
+  "retrieved": "2026-11-30",
+  "files": {
+    "dev-clean.tar.gz": {
+      "sha256": "76f87d090650617fca0cac8f88b9416e0ebf80350acb97b343a85fa903728ab3",
+      "size_mb": 338,
+      "description": "~5,4h de fala em inglês lida por ~40 falantes (livros de domínio público), FLAC"
+    }
+  },
+  "usage": "Controle de voz saudável/não patológica para contrastar com Saarbrücken Voice Database na trilha de áudio. Apenas uma amostra de capítulos será extraída em DAT-02; o tarball completo permanece local."
+}

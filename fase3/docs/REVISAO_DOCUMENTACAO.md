@@ -24,7 +24,7 @@ Conferência automática dos links relativos Markdown: nenhum destino inexistent
 | `README.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
 | `docs/GUIA_VALIDACAO.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
 | `docs/COMPARTILHAR_FT14.md` | Ativo | Instruções simples para transferir, conferir e executar localmente o adapter candidato FT-14. |
-| `docs/EXECUTAR_PROJETO_E_FT14.md` | Ativo | Distingue o teste multiplataforma do GGUF da execução integrada FT-11/RAG. |
+| `docs/EXECUTAR_PROJETO_E_FT14.md` | Ativo | Distingue o teste multiplataforma do GGUF, o runtime integrado FT-14/GGUF com RAG e a reprodução do FT-11/RAG. |
 | `docs/PLANO_EXECUCAO.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
 | `docs/PLANO_RAG.md` | Ativo | Plano histórico identificado; encaminhamento atual e preservação do piloto atualizados. |
 | `docs/README_COMPLETO_ANTES_GIT_MINIMO.md` | Histórico | Snapshot anterior; identificado como histórico. |
@@ -33,7 +33,6 @@ Conferência automática dos links relativos Markdown: nenhum destino inexistent
 | `docs/REVISAO_ARQUIVOS_FASE3.md` | Histórico | Snapshot anterior; identificado como histórico. |
 | `docs/REVISAO_ATENDIMENTO_PROPOSTA.md` | Histórico | Snapshot anterior; identificado como histórico. |
 | `docs/REVISAO_DOCUMENTACAO.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
-| `docs/ROTEIRO_VIDEO.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
 | `docs/historico/PROPOSTA_IMPLEMENTACAO_ANTIGA.md` | Histórico | Snapshot anterior; identificado como histórico. |
 | `llm/README.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |
 | `llm/artifacts/README.md` | Ativo | Instruções/resultados atuais conferidos; links locais válidos. |

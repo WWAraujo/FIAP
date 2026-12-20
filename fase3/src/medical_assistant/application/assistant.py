@@ -156,7 +156,7 @@ DADOS DO PACIENTE:
         return relevant_items[:3]
 
     def process_query(self, user_query: str, patient_context: Dict = None) -> Dict[str, Any]:
-        """Consulta FT-11/RAG com contexto separado e fontes identificáveis."""
+        """Consulta o runtime de inferência/RAG com contexto separado e fontes identificáveis."""
 
         request = AssistantRequest(query=user_query, patient_context=patient_context)
         context = request.patient_context.model_dump() if request.patient_context else None
@@ -191,7 +191,7 @@ DADOS DO PACIENTE:
             raise
 
         answer = result.answer
-        llm_response = answer.dados.get("trecho") or "\n".join(answer.pendencias)
+        llm_response = answer.dados.get("redacao") or answer.dados.get("trecho") or "\n".join(answer.pendencias)
         if not llm_response:
             llm_response = "Não encontrei evidência suficiente nos documentos disponíveis para responder."
 

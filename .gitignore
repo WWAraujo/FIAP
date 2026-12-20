@@ -54,6 +54,7 @@ fase3/**
 !fase3/src/**/README.md
 !fase3/tests/**/*.py
 !fase3/llm/src/**/*.py
+!fase3/scripts/publish_ft14_hf.sh
 !fase3/llm/src/finetuning/scripts/package_ft14_for_sharing.sh
 !fase3/llm/src/finetuning/scripts/export_ft14_to_gguf.sh
 !fase3/llm/src/**/README.md
@@ -66,7 +67,6 @@ fase3/**
 !fase3/docs/PLANO_RAG.md
 !fase3/docs/RELATORIO_TECNICO.md
 !fase3/docs/GUIA_VALIDACAO.md
-!fase3/docs/ROTEIRO_VIDEO.md
 !fase3/docs/REVISAO_DOCUMENTACAO.md
 !fase3/docs/RESUMO_ENTREGA_GRUPO.md
 !fase3/docs/COMPARTILHAR_FT14.md
@@ -160,3 +160,34 @@ resultados/*
 
 # OS
 Thumbs.db
+
+# Fase 4: aplicação e entregáveis acadêmicos; dados brutos e resultados locais.
+fase4/**
+!fase4/**/
+!fase4/README.md
+!fase4/AGENTS.md
+!fase4/PROPOSTA.md
+!fase4/app.py
+!fase4/pyproject.toml
+!fase4/requirements.txt
+!fase4/requirements-dev.txt
+!fase4/src/**/*.py
+!fase4/src/**/README.md
+!fase4/tests/**/*.py
+!fase4/docs/PLANO_EXECUCAO.md
+!fase4/docs/DADOS_EXTERNOS.md
+!fase4/docs/RELATORIO_TECNICO.md
+!fase4/docs/GUIA_VALIDACAO.md
+!fase4/docs/ROTEIRO_VIDEO.md
+!fase4/data/external/*/manifest.json
+!fase4/data/external/fantasia/RECORDS
+!fase4/data/external/fantasia/SHA256SUMS.txt
+!fase4/data/external/fantasia/heartbeat.tar.gz
+!fase4/data/external/fantasia/heartbeat/heartbeat/*.txt
+!fase4/data/external/fantasia/heartbeat/heartbeat/README
+!fase4/data/external/audioset/*.csv
+!fase3/scripts/**/*.sh
+!fase4/docs/PROTOCOLO_GRAVACAO_VIDEO.md
+
+# Devin local config
+.devin/
